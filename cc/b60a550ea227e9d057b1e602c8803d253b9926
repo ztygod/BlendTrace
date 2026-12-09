@@ -1,0 +1,26 @@
+scripts/run-sbi-demo.sh
+  s_eaac1318c637ab::t_400799e20e3c11 1-4,9-14,16,18-20,22,25,28-29,32-53,55
+  s_eaac1318c637ab::t_c7c2a3c52258e7 5-8,15,21,23-24,26-27,30-31,54
+  s_eaac1318c637ab::t_06273858fa80f5 17
+.gitignore
+  s_eaac1318c637ab::t_400799e20e3c11 12
+README.md
+  s_eaac1318c637ab::t_06273858fa80f5 31,37
+  s_eaac1318c637ab::t_c7c2a3c52258e7 29-30,32-36,38-45,48-49,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ccb60a550ea227e9d057b1e602c8803d253b9926",
+  "prompts": {},
+  "sessions": {
+    "s_eaac1318c637ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25357-b4b5-7801-b8f0-71a410654f43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "ztygod <2739022972@qq.com>"
+    }
+  }
+}
