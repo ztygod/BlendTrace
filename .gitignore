@@ -1,0 +1,11 @@
+.venv/
+.uv-cache/
+.cache/
+__pycache__/
+.DS_Store
+/vendor/sbi/
+/vendor/face_xray/
+/weights/
+/data/
+/runs/
+/prepared/

@@ -1,0 +1,104 @@
+# BlendTrace · SBI 的 Mac 复现
+
+复现对象是 Kaede Shiohara、Toshihiko Yamasaki 的 [Detecting Deepfakes with Self-Blended Images](https://openaccess.thecvf.com/content/CVPR2022/papers/Shiohara_Detecting_Deepfakes_With_Self-Blended_Images_CVPR_2022_paper.pdf)（CVPR 2022）。[官方补充材料](https://openaccess.thecvf.com/content/CVPR2022/supplemental/Shiohara_Detecting_Deepfakes_With_CVPR_2022_supplemental.pdf)提供表 8–9。
+
+## 在这台 Mac 上运行
+
+在项目根目录使用已安装的 Python 3.12 虚拟环境。
+
+~~~bash
+.venv/bin/python -m blendtrace doctor
+.venv/bin/python -m blendtrace smoke --device auto
+~~~
+
+也可以给自己的视频打分。
+
+~~~bash
+.venv/bin/python -m blendtrace video /绝对路径/示例.mp4 \
+  --weights weights/FFraw.tar --device auto --out runs/my-video.json
+~~~
+
+CPU 和 MPS 都已通过端到端示例。已有本地验证记录保存在 `runs/smoke-mac/smoke.json` 和 `runs/smoke-metal/smoke.json`，运行自检会生成新的本地记录。Metal 运行使用 380×380、ImageNet 初始化和一轮 SAM 训练。两次运行都覆盖 Dlib/RetinaFace、SBI 样本生成、训练、权重保存与重新加载、视频评分、AUC/AP 和 Grad-CAM++。自检使用 scikit-image 的公开 NASA 宇航员照片构造短片，训练和验证共用同一张底图。它验证数据能走完整个流程，正式结果需要论文数据集。
+
+新环境用以下命令重建。脚本将依赖装入当前项目，固定官方代码提交并校验权重 SHA-256。dlib 需要本机 Xcode Command Line Tools 和 CMake。如果缺少命令行工具，先安装 Xcode Command Line Tools。
+
+~~~bash
+bash scripts/setup-macos.sh
+~~~
+
+## 下载官方数据
+
+| 数据 | 发布入口 | 放置位置与测试口径 |
+| --- | --- | --- |
+| Celeb-DF v2 | [官方说明](https://github.com/yuezunli/celeb-deepfakeforensics#download) · [腾讯问卷](https://wj.qq.com/s2/8540155/b5d9/) | 解压到 data/Celeb-DF-v2。保留 List_of_testing_videos.txt 和 Celeb-real、Celeb-synthesis、YouTube-real 三个目录。评测使用清单中的 178 真、340 假。 |
+| FF++、DFD、FaceShifter | [FF++ 发布方申请](https://github.com/ondyari/FaceForensics#access) · [官方划分](https://github.com/ondyari/FaceForensics/tree/master/dataset/splits) | 解压到 data/FaceForensics++，保留 original_sequences、manipulated_sequences 的目录结构。FF++ 用官方 test.json，原版论文评测选 raw。 |
+| DFDC 与 DFDC Preview | [Meta 数据页](https://ai.meta.com/datasets/dfdc/) · [DFDC Kaggle](https://www.kaggle.com/c/deepfake-detection-challenge) | DFDC 使用 data/DFDC/labels.csv 与 videos/，对应公开测试集 2,500 真、2,500 假。Preview 使用 data/DFDCP/dataset.json 中的 test 划分，276 真、501 假。 |
+| FFIW-10K | [官方仓库](https://github.com/tfzhou/FFIW#dataset) | 按 [SBI 目录说明](https://github.com/mapooon/SelfBlendedImages/blob/master/data/datasets.md) 放到 data/FFIW/FFIW10K-v1-release。使用 source/val/videos 和 target/val/videos，各 250 段。 |
+| DeeperForensics-1.0 | [官方数据页](https://github.com/EndlessSora/DeeperForensics-1.0/tree/master/dataset) | 用 CSV 指定 140 段 FF++ c23 真视频及其 140 段 end_to_end 假视频。 |
+
+数据可以保存在别处，用 --data-dir 指向这些目录的共同父目录。自定义 CSV 的表头为 path,label,method，其中 label 为 0 真、1 假，method 可省略。相对路径以 CSV 所在目录为准。正式表格请保留数据版本、清单以及运行生成的指标和逐视频分数。
+
+## 复现官方权重的评测
+
+两份 SBI 权重已在本项目的 weights/ 目录。FFraw 是作者示例采用的主基线。模型默认从 32 个等距位置采样，保留大于等于该帧最大脸框一半面积的人脸，按每边 12.5% 扩边裁剪。每帧取最大假分，跨有效帧取平均。无有效人脸时，分数记为 0.5。解码失败也保留 0.5，并在输出中标为 read_error。
+
+~~~bash
+.venv/bin/python -m blendtrace evaluate --dataset CDF \
+  --weights weights/FFraw.tar --device auto --out runs/cdf-ffraw
+
+.venv/bin/python -m blendtrace paper-eval --weights weights/FFraw.tar \
+  --df1-manifest /绝对路径/df1-test.csv --device auto --out runs/paper-ffraw
+~~~
+
+当某项数据缺失时，paper-eval 仍评测就绪的数据，并把缺失项写进 paper-eval.json。每个正式测试集会核验论文的样本数，FF++ 同时生成按伪造方法的结果。每次运行保存 scores.csv 和 metrics.json。中断后可在同一输出目录重跑，复用已评分的视频。探索性子集可加 --allow-subset，输出会标明它是子集。
+
+论文在 Celeb-DF v2 报告 93.18% 视频级 AUC，作者仓库使用公开 FFraw 权重复测为 93.82%，FFc23 为 92.87%。这些来自 [论文表 1](https://arxiv.org/html/2204.08376v1#S4.SS2) 和 [作者仓库](https://github.com/mapooon/SelfBlendedImages#test)。本项目的正式值以实际运行写出的 metrics.json 为准。
+
+默认用 CPU 执行 RetinaFace。可通过 --retina-device mps 将 RetinaFace 的网络前向移到 Metal，框解码和 NMS 仍在 CPU。CPU 与 MPS 的细小数值差异可能影响靠近阈值的检测框，比较模型时固定同一设备设置。
+
+## 从 ImageNet 初始化训练 SBI
+
+以下命令以 FF++ raw 真实视频为输入。预处理保留有 Dlib 81 点和 RetinaFace 检测框的帧，训练从每个视频等距选最多 8 张有效帧。正式配置是 100 轮、380×380、每批 32 张图，SAM 包装 SGD，初始学习率 0.001。Mac 内存不足时可显式降低批量，训练配置文件会记录实际值。
+
+~~~bash
+.venv/bin/python -m blendtrace prepare --split train --out prepared/ff-raw-train
+.venv/bin/python -m blendtrace prepare --split val --out prepared/ff-raw-val
+
+.venv/bin/python -m blendtrace train \
+  --train-data prepared/ff-raw-train --val-data prepared/ff-raw-val \
+  --device auto --out runs/train-sbi-raw
+~~~
+
+训练按验证 AUC 保留最好的五份权重，再从这五份中选训练轮次最晚的一份，记录在 training.json 的 selected 字段。last.tar 保存继续训练所需状态。恢复时在原训练命令追加 --resume runs/train-sbi-raw/last.tar，保持同一配置和输出目录。用选中的 checkpoint 运行 evaluate 或 paper-eval 即可评测重训模型。
+
+## 论文实验与命令对应
+
+| 论文内容 | 对应入口与复现范围 |
+| --- | --- |
+| 表 1、2、9：SBI 跨库、按伪造方法和补充评测 | paper-eval 或 evaluate。原论文中引用的第三方方法数值按原来源对照。 |
+| 表 3：Xception + SBI / BI | 两次 train 使用 --architecture xception --optimizer adam，分别指定 --generation sbi 或 bi，然后在 FF++ 上评测。 |
+| 表 4：ResNet-34 + SBI / I2G | 两次 train 使用 --architecture resnet34 --optimizer adam，分别指定 --generation sbi 或 i2g，然后评测 CDF、DFDC、DFDCP。可以用 --schedule pcl 复现 PCL 文中描述的预热和末段线性衰减做一组独立对照。 |
+| 表 5：源、目标增强及几何变换消融 | 对照使用 --ablation none，其他四组分别为 no-source、no-target、no-source-target、no-resize-translation。对同一批测试视频评测。 |
+| 表 6：更换训练数据 | FF++ 走官方划分。CDF、DFDCP、FFIW 的各组训练与验证清单通过 prepare --manifest 导入，保持来源一致且和测试清单分离。作者仓库只公开了 FF++ 的原始训练路径，其他训练集的作者级逐视频划分需要另外核对。 |
+| 表 7：更换骨干 | --architecture 选择 resnet50、resnet152、xception、efficientnet-b1、efficientnet-b4。对照实验统一记录输入尺寸和初始化权重版本。 |
+| 表 8：BI 扩展实验 | --generation bi、bi20、sbi-bi、bi-st 分别对应近邻 100、近邻 20、与 SBI 混训、BI 加源或目标增强。 |
+| 图 4–6：样本、显著图、特征分布 | preview 输出原图/SBI 对，cam 输出 Grad-CAM++，embedding 输出 t-SNE。对照模型可用 FF++ 真假训练集经 prepare --include-fakes 预处理，再用 train --generation supervised 训练。 |
+| 第 5 节：整图生成局限 | evaluate-images 接收 FFHQ 与 StyleGAN 图像清单，输出图像级 AUC/AP。原文使用 20,000 张图，复现该表述时需有相同取样和模型设置。 |
+
+BI 与 I2G 是依据论文和作者引用的实现搭建的独立实验入口。BI 使用对齐后的关键点近邻配对，I2G 使用论文描述的跨视频配对、粗网格形变和多种混合方式。实现细节、确切样本和超参数与作者未发布的实验脚本可能不同。这些入口产生本项目的对照结果。论文引用的其他检测器，例如 FTCN、LipForensics 和 PCL 完整模型，仍使用各自作者的工程。本项目复现 SBI 自身的协议和对照条件。
+
+~~~bash
+.venv/bin/python -m blendtrace preview --prepared prepared/ff-raw-val --out runs/sbi-pairs
+.venv/bin/python -m blendtrace cam /绝对路径/视频.mp4 --frame 0 --out runs/gradcam.png
+.venv/bin/python -m blendtrace embedding --manifest /绝对路径/frames.csv --out runs/tsne.png
+.venv/bin/python -m blendtrace evaluate-images --manifest /绝对路径/images.csv --out runs/full-image
+~~~
+
+embedding 清单使用 path,group，例如 Real、DF、F2F、FS、NT、SBI。用两个模型重复命令，就能按图 6 的思路比较特征分布。
+
+## 代码与权重来源
+
+- [SBI 官方仓库](https://github.com/mapooon/SelfBlendedImages/tree/d6d9a351f32334ae9a3a250872c05836e0dd0f2c) 保存在 vendor/sbi，包含原许可和提交记录。
+- [SBI 官方预训练权重](https://github.com/mapooon/SelfBlendedImages#2-pretrained-model) 与 [作者指定的 RetinaFace 权重实现](https://github.com/ternaus/retinaface)。
+- [SBI 训练使用的 81 点 Dlib 模型](https://github.com/codeniko/shape_predictor_81_face_landmarks) 和 [SBI 作者引用的 Face X-Ray 掩码实现](https://github.com/AlgoHunt/Face-Xray/tree/ab1ea187bb1867c2246339c26d0237eece0f1dd6)。
+- [I2G 原论文](https://openaccess.thecvf.com/content/ICCV2021/papers/Zhao_Learning_Self-Consistency_for_Deepfake_Detection_ICCV_2021_paper.pdf)。
