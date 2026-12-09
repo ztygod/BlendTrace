@@ -9,3 +9,4 @@ __pycache__/
 /data/
 /runs/
 /prepared/
+/examples/public-video-check/*.mp4
