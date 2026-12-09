@@ -26,7 +26,26 @@ CPU 和 MPS 都已通过端到端示例。已有本地验证记录保存在 `run
 bash scripts/setup-macos.sh
 ~~~
 
+## 公开真假视频实测
+
+在项目根目录执行下列命令即可用官方 `FFraw.tar` 权重评测两段样例。脚本会复用 `examples/public-video-check/` 中已有的 MP4，缺文件时从作者公开仓库下载固定版本，并校验 SHA-256。每次运行都会在 `runs/public-video-demo/` 下创建独立目录，保存两个视频的逐帧结果。
+
+~~~bash
+bash scripts/run-sbi-demo.sh
+~~~
+
+Apple Silicon 上可以用 `bash scripts/run-sbi-demo.sh --device mps --retina-device mps` 加速。两段样例来自 Groh 等人公开的研究材料，同一位人物出现在两段不同的原始片段中。 [研究论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC8740705/) · [研究方标签清单](https://github.com/mattgroh/cognitive-science-detecting-deepfakes/blob/b482f95a0168a227c8dcc9472de5574b9e5afd1d/replication/Table3.csv)
+
+| 样例及公开标签 | Mac 实测判假分数 | 有效帧 |
+| --- | ---: | ---: |
+| [真实视频 Kim_10s_b.mp4](https://github.com/mattgroh/cognitive-science-detecting-deepfakes/blob/b482f95a0168a227c8dcc9472de5574b9e5afd1d/videos/Kim_10s_b.mp4) | 0.114049 | 32/32 |
+| [伪造视频 Kim_10s_a.mp4](https://github.com/mattgroh/cognitive-science-detecting-deepfakes/blob/b482f95a0168a227c8dcc9472de5574b9e5afd1d/videos/Kim_10s_a.mp4) | 0.006872 | 32/32 |
+
+CPU 和 Metal 复核结果在表格精度下一致。两段视频都成功评分，但真实视频的判假分数更高。以 0.5 作为演示阈值时，伪造视频会被漏检。这组结果可以作为失败案例，论文 AUC 仍需在对应的完整官方测试集上计算。
+
 ## 下载官方数据
+
+优先申请 Celeb-DF v2，拿到数据后可直接使用现有权重复现论文表 1 的这一列。同时申请 FF++，用于原版重训、按伪造方法评测和后续共性线索实验。FF++ 表单需要填写院校、指导老师姓名和邮箱，以及课程研究用途。 [FF++ 官方申请表](https://docs.google.com/forms/d/e/1FAIpQLSdRRR3L5zAv6tQ_CKxmK4W96tAab_pfBu2EKAgQbeDVhmXagg/viewform)
 
 | 数据 | 发布入口 | 放置位置与测试口径 |
 | --- | --- | --- |
@@ -52,7 +71,7 @@ bash scripts/setup-macos.sh
 
 当某项数据缺失时，paper-eval 仍评测就绪的数据，并把缺失项写进 paper-eval.json。每个正式测试集会核验论文的样本数，FF++ 同时生成按伪造方法的结果。每次运行保存 scores.csv 和 metrics.json。中断后可在同一输出目录重跑，复用已评分的视频。探索性子集可加 --allow-subset，输出会标明它是子集。
 
-论文在 Celeb-DF v2 报告 93.18% 视频级 AUC，作者仓库使用公开 FFraw 权重复测为 93.82%，FFc23 为 92.87%。这些来自 [论文表 1](https://arxiv.org/html/2204.08376v1#S4.SS2) 和 [作者仓库](https://github.com/mapooon/SelfBlendedImages#test)。本项目的正式值以实际运行写出的 metrics.json 为准。
+论文在 Celeb-DF v2 报告 93.18% 视频级 AUC，作者仓库使用公开 FFraw 权重复测为 93.82%，FFc23 为 92.87%。本项目的正式值待官方数据到位后实测，以运行生成的 metrics.json 为准。 [论文表 1](https://arxiv.org/html/2204.08376v1#S4) · [作者仓库复测结果](https://github.com/mapooon/SelfBlendedImages#test)
 
 默认用 CPU 执行 RetinaFace。可通过 --retina-device mps 将 RetinaFace 的网络前向移到 Metal，框解码和 NMS 仍在 CPU。CPU 与 MPS 的细小数值差异可能影响靠近阈值的检测框，比较模型时固定同一设备设置。
 
