@@ -103,6 +103,7 @@ class TrainingImages(SBI_Dataset):
             self.landmark_vectors = np.stack(landmarks)
             largest_group = max(Counter(item.video for item in self.samples).values())
             self.neighbors = NearestNeighbors(n_neighbors=min(len(self.samples), 100 + largest_group)).fit(self.landmark_vectors)
+            self.neighbor_candidates = {}
             self.distort = alb.PiecewiseAffine(scale=(0.01, 0.15), p=1)
         if generation == "i2g":
             self.transforms = alb.Compose([
@@ -137,8 +138,10 @@ class TrainingImages(SBI_Dataset):
         return target, fake.astype(np.uint8)
 
     def _align_candidate(self, index, image, landmarks, count):
-        neighbors = self.neighbors.kneighbors(self.landmark_vectors[index:index + 1], return_distance=False)[0]
-        candidates = [i for i in neighbors if self.samples[i].video != self.samples[index].video]
+        if index not in self.neighbor_candidates:
+            neighbors = self.neighbors.kneighbors(self.landmark_vectors[index:index + 1], return_distance=False)[0]
+            self.neighbor_candidates[index] = [i for i in neighbors if self.samples[i].video != self.samples[index].video]
+        candidates = self.neighbor_candidates[index]
         source, source_points, _ = load_face(self.samples[random.choice(candidates[:count])])
         affine, _ = cv2.estimateAffinePartial2D(source_points[:68], landmarks[:68], method=cv2.LMEDS)
         if affine is None:

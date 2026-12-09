@@ -34,18 +34,12 @@ def _frame(path, frame_number):
     return frame
 
 
-def cam(args):
-    scorer = Scorer(args.weights, args.device, retina_device=args.retina_device)
+def cam_heatmap(scorer, crop):
     model = scorer.model
-    available = [crop for crop, _ in face_crops(_frame(args.path, args.frame), scorer.face_detector, scorer.image_size)]
-    if not available:
-        raise ValueError("Cannot render Grad-CAM++ without a face")
-    scores = scorer.probabilities(available)
-    image = available[int(np.argmax(scores))]
     activations = []
     hook = model.cam_layer().register_forward_hook(lambda module, inputs, output: activations.append(output))
     try:
-        x = torch.from_numpy(image[None]).to(scorer.device, dtype=torch.float32).div_(255).requires_grad_()
+        x = torch.from_numpy(crop[None]).to(scorer.device, dtype=torch.float32).div_(255).requires_grad_()
         logit = model(x)[0, 1]
         features = activations[0]
         gradient, = torch.autograd.grad(logit, features)
@@ -57,12 +51,27 @@ def cam(args):
             heat = (weight * features).sum(dim=1)[0].relu().cpu().numpy()
     finally:
         hook.remove()
-    heat = cv2.resize(heat, (scorer.image_size, scorer.image_size))
-    heat = np.nan_to_num(heat)
-    heat = heat / max(float(heat.max()), 1e-8)
+    heat = np.nan_to_num(heat, nan=0, posinf=0, neginf=0)
+    return heat / max(float(heat.max()), 1e-8)
+
+
+def blend_heatmap(bgr, heat):
+    heat = cv2.resize(heat, (bgr.shape[1], bgr.shape[0]))
     colored = cv2.applyColorMap(np.rint(255 * heat).astype(np.uint8), cv2.COLORMAP_JET)
+    alpha = 0.4 * heat[:, :, None]
+    return np.uint8((1 - alpha) * bgr + alpha * colored)
+
+
+def cam(args, scorer=None):
+    if scorer is None:
+        scorer = Scorer(args.weights, args.device, retina_device=args.retina_device)
+    available = [crop for crop, _ in face_crops(_frame(args.path, args.frame), scorer.face_detector, scorer.image_size)]
+    if not available:
+        raise ValueError("Cannot render Grad-CAM++ without a face")
+    scores = scorer.probabilities(available)
+    image = available[int(np.argmax(scores))]
     bgr = cv2.cvtColor(image.transpose(1, 2, 0), cv2.COLOR_RGB2BGR)
-    overlay = np.uint8((1 - 0.4 * heat[:, :, None]) * bgr + 0.4 * heat[:, :, None] * colored)
+    overlay = blend_heatmap(bgr, cam_heatmap(scorer, image))
     _write_png(args.out, np.concatenate([bgr, overlay], axis=1))
     return {"image": str(args.out), "frame": args.frame, "score": max(scores), "method": "Grad-CAM++"}
 
@@ -88,12 +97,17 @@ def embedding(args):
         with torch.inference_mode():
             for record in records:
                 frame = _frame(args.manifest.parent / record["path"], None)
-                candidates = list(face_crops(frame, scorer.face_detector, scorer.image_size))
-                if not candidates:
-                    skipped += 1
-                    continue
+                if record.get("cropped") == "1":
+                    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    crop = cv2.resize(rgb, (scorer.image_size, scorer.image_size)).transpose(2, 0, 1)
+                else:
+                    candidates = list(face_crops(frame, scorer.face_detector, scorer.image_size))
+                    if not candidates:
+                        skipped += 1
+                        continue
+                    crop = candidates[0][0]
                 values.clear()
-                scorer.probabilities([candidates[0][0]])
+                scorer.probabilities([crop])
                 vectors.append(values[0])
                 groups.append(record["group"])
     finally:

@@ -29,12 +29,13 @@ def make_parser():
     def execution(command):
         command.add_argument("--device", choices=("auto", "mps", "cpu"), default="auto")
 
-    def scoring(command):
+    def scoring(command, *, video_frames=True):
         execution(command)
         command.add_argument("--weights", type=Path, default=WEIGHTS / "FFraw.tar")
         command.add_argument("--retina-device", choices=("cpu", "mps"), default="cpu")
         command.add_argument("--batch-size", type=positive, default=8)
-        command.add_argument("--frames", type=positive, default=32)
+        if video_frames:
+            command.add_argument("--frames", type=positive, default=32)
 
     for operation in ("image", "video"):
         command = commands.add_parser(operation, help=f"score one {operation} with a trained SBI checkpoint")
@@ -59,6 +60,20 @@ def make_parser():
     scoring(command)
     command.add_argument("--df1-manifest", type=Path)
     command.add_argument("--out", type=Path, required=True)
+
+    from .paper_protocol import GROUPS
+
+    command = commands.add_parser("paper-run", help="run the experiments for SBI Tables 1–9, Figures 4–6 and Section 5")
+    scoring(command, video_frames=False)
+    command.add_argument("--data-dir", type=Path, default=DATA)
+    command.add_argument("--manifests", type=Path, help="directory of supplementary split and image manifests")
+    command.add_argument("--tables", nargs="+", choices=GROUPS, default=list(GROUPS), metavar="PART")
+    command.add_argument("--train-batch-size", type=positive, default=32)
+    command.add_argument("--workers", type=nonnegative, default=0)
+    command.add_argument("--seed", type=int, default=5)
+    command.add_argument("--out", type=Path, required=True)
+    command.add_argument("--check", action="store_true", help="report missing inputs without training or inference")
+    command.add_argument("--smoke", action="store_true", help="run the selected experiments on synthetic fixtures")
 
     command = commands.add_parser("prepare", help="extract annotated frames for SBI or supervised training")
     data_options(command)
@@ -190,6 +205,13 @@ def _run(args):
         return result
     if args.command in ("evaluate", "paper-eval"):
         return _evaluate(args, all_datasets=args.command == "paper-eval")
+    if args.command == "paper-run":
+        from .paper import run_paper
+
+        args.manifests = (args.manifests or args.data_dir / "manifests").resolve()
+        if args.train_batch_size < 2 or args.train_batch_size % 2:
+            raise ValueError("--train-batch-size must be a positive even number")
+        return run_paper(args)
     if args.command == "prepare":
         from .prepare import prepare
 
@@ -232,6 +254,11 @@ def main():
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if args.command == "paper-eval" and result["missing"]:
         return 1
+    if args.command == "paper-run":
+        if result["statuses"].get("failed"):
+            return 1
+        if result["statuses"].get("blocked"):
+            return 2
     return 0
 
 

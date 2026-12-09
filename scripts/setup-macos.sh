@@ -77,9 +77,21 @@ download https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0
 download https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/adv-efficientnet-b1-0f3ce85a.pth \
   0f3ce85a0ecbc16831f7f9e6202f35dd34a6642ba571984bf5281b6aa860d47a "$torch_cache/adv-efficientnet-b1-0f3ce85a.pth"
 
+download https://download.pytorch.org/models/resnet34-b627a593.pth \
+  b627a593bcbe140c234610266fe4f8ae95ea42fc881d091c9b6052e6b1d0590f "$torch_cache/resnet34-b627a593.pth"
+download https://download.pytorch.org/models/resnet50-0676ba61.pth \
+  0676ba61b6795bbe1773cffd859882e5e297624d384b6993f7c9e683e722fb8a "$torch_cache/resnet50-0676ba61.pth"
+download https://download.pytorch.org/models/resnet152-394f9c45.pth \
+  394f9c45966e3651a89bbb78a48410a6755854ce4a5ab64927cf1c7247f85e58 "$torch_cache/resnet152-394f9c45.pth"
+download https://github.com/rwightman/pytorch-image-models/releases/download/v0.1-cadene/xception-43020ad28.pth \
+  43020ad2812c333d9f8e202b9fef94e579d07addb6582d69a1f68bbaec21aa90 "$torch_cache/xception-43020ad28.pth"
+
 splits=https://raw.githubusercontent.com/ondyari/FaceForensics/master/dataset/splits
 download "$splits/train.json" e59386911255e6fb0a79a7808ec2210536b8c0474268342694c4bca766d1b347 "data/FaceForensics++/train.json"
 download "$splits/val.json" b48cc511f66938e05356aaa9c67e150b1e3638c355db3d745225b0022884b36e "data/FaceForensics++/val.json"
 download "$splits/test.json" 886f5a0da623c25820692e0d8dc33d197ddb1db527a7f1cfcb9bcbca60fe4f40 "data/FaceForensics++/test.json"
+
+download https://raw.githubusercontent.com/ahaliassos/LipForensics/d0bf5553bfb9676f1771d590472b26a3a76de894/data/datasets/DFDC/dfdc_all_vids.txt \
+  45c86980b4fc5ebe909aeb197fd194350f696f190c9fc66344a172a8659c2e2a data/manifests/dfdc_all_vids.txt
 
 .venv/bin/python -m blendtrace doctor

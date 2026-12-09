@@ -27,6 +27,9 @@ def prepare(records, output, predictor_path, n_frames, retina_device="cpu"):
     predictor = dlib.shape_predictor(str(predictor_path))
     retina = load_retinaface(retina_device)
     all_samples = []
+    input_digest = hashlib.sha256()
+    with predictor_path.open("rb") as handle:
+        predictor_digest = hashlib.file_digest(handle, "sha256").hexdigest()
     for record in tqdm(records, desc="Landmarks and face boxes", unit="video"):
         path = record.path.resolve()
         stat = path.stat()
@@ -34,7 +37,9 @@ def prepare(records, output, predictor_path, n_frames, retina_device="cpu"):
         metadata_path = output / "videos" / f"{video_id}.json"
         key = {"video": str(path), "size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
                "n_frames": n_frames, "label": record.label, "method": record.method,
-               "retina_device": retina_device, "predictor": str(predictor_path.resolve())}
+               "retina_device": retina_device, "predictor": str(predictor_path.resolve()),
+               "predictor_sha256": predictor_digest}
+        input_digest.update(json.dumps(key, sort_keys=True).encode())
         if metadata_path.is_file():
             cached = json.loads(metadata_path.read_text())
             if cached["key"] == key and all(
@@ -78,4 +83,5 @@ def prepare(records, output, predictor_path, n_frames, retina_device="cpu"):
         raise ValueError("No frames have both Dlib landmarks and RetinaFace detections")
     write_json(output / "samples.json", all_samples)
     return {"videos": len(records), "videos_with_valid_frames": len({item["video"] for item in all_samples}),
-            "frames": len(all_samples), "index": str(output / "samples.json")}
+            "frames": len(all_samples), "index": str(output / "samples.json"),
+            "inputs_sha256": input_digest.hexdigest()}
