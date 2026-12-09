@@ -82,7 +82,7 @@ def _dfdc(root):
         return [Video(directory / "videos" / row["filename"], int(row["label"])) for row in csv.DictReader(handle)]
 
 
-def _dfdcp(root):
+def _dfdcp(root, phase="test"):
     directory = root / "DFDCP"
     release = json.loads(_require_file(directory / "dataset.json").read_text())
     by_name = defaultdict(list)
@@ -90,7 +90,7 @@ def _dfdcp(root):
         by_name[path.name].append(path)
     videos = []
     for relative, item in release.items():
-        if item["set"] != "test":
+        if item["set"] != phase:
             continue
         direct = directory / relative
         matches = by_name[direct.name]
@@ -102,6 +102,33 @@ def _dfdcp(root):
         path = direct if direct.is_file() or not matches else matches[0]
         videos.append(Video(path, int(item["label"] == "fake")))
     return videos
+
+
+def training_real_pool(root, dataset):
+    if dataset == "CDF":
+        directory = root / "Celeb-DF-v2"
+        records = {}
+        for category in ("Celeb-real", "Youtube-real"):
+            for location in (directory / category, directory / category / "videos"):
+                records.update({(category, item.path.name): item for item in _videos(location, 0, category)})
+        tests = {(item.method, item.path.name) for item in _cdf(root)}
+        return [item for key, item in sorted(records.items()) if key not in tests]
+    if dataset == "DFDCP":
+        return [item for item in _dfdcp(root, phase="train") if item.label == 0]
+    if dataset == "FFIW":
+        return _videos(root / "FFIW/FFIW10K-v1-release/source/train/videos", 0, "real")
+    raise ValueError(f"Unsupported Table 6 training dataset: {dataset}")
+
+
+def dfdc_lipforensics(root, manifest, *, expected_count=3215):
+    names = [Path(line.strip()).stem for line in manifest.read_text().splitlines() if line.strip()]
+    if len(names) != len(set(names)) or (expected_count is not None and len(names) != expected_count):
+        raise ValueError(f"Expected {expected_count} unique video names in {manifest}; found {len(set(names))}")
+    labels = {record.path.stem: record for record in _dfdc(root)}
+    missing = set(names) - labels.keys()
+    if missing:
+        raise ValueError(f"DFDC labels are missing for {len(missing)} subset videos, for example {sorted(missing)[0]}")
+    return check_records([labels[name] for name in names])
 
 
 def benchmark_records(data_root, dataset, manifest=None, compression="raw"):

@@ -75,6 +75,38 @@ CPU 和 Metal 复核结果在表格精度下一致。两段视频都成功评分
 
 默认用 CPU 执行 RetinaFace。可通过 --retina-device mps 将 RetinaFace 的网络前向移到 Metal，框解码和 NMS 仍在 CPU。CPU 与 MPS 的细小数值差异可能影响靠近阈值的检测框，比较模型时固定同一设备设置。
 
+## 按论文逐项运行和验收
+
+`paper-run` 覆盖 SBI 自身的表 1–9、图 4–6、第 4.3 节的 LipForensics DFDC 子集，以及第 5 节的整图生成实验。表 1、2、9 各保存一组官方 `FFraw` 权重复测和一组独立重训结果。表 3–8 按论文条件训练相应的生成策略、消融或骨干，并评测相应的测试集。
+
+~~~bash
+# Mac 本地全流程自检，运行所有配置，使用少量自建视频和一轮训练
+.venv/bin/python -m blendtrace paper-run --smoke --device mps --retina-device mps \
+  --out runs/paper-smoke
+
+# 检查正式数据及划分，生成逐项缺失报告
+.venv/bin/python -m blendtrace paper-run --check --out runs/paper-check
+
+# 正式运行，重复同一命令可从已有的预处理、训练权重和视频分数继续
+.venv/bin/python -m blendtrace paper-run --device mps --retina-device mps \
+  --data-dir data --out runs/paper-formal
+~~~
+
+没有可用 Metal 时，将两个设备参数设为 `cpu`。可以用 `--tables 1 2` 先运行主基准，或用 `--tables 3 4 5 6 7 8 9 figures limitations` 选择剩余项目。正式配置默认使用 100 轮、380×380、训练批量 32、每段视频最多 8 帧训练和 32 帧评分。内存不足时可用 `--train-batch-size` 调小训练批量，并在报告中记录这一差异。整套重训和大规模评测的耗时与存储量显著高于自检。
+
+| 清单 | 来源及放置要求 |
+| --- | --- |
+| 表 6 的 CDF、DFDCP、FFIW 训练和验证数据 | 如有对应划分，可在 `data/manifests/` 放入 `CDF-train.csv`、`CDF-val.csv` 等成对清单。没有指定清单时，从发布数据的真实训练视频中按随机种子划分，生成 `splits/` 下的清单。程序检查与测试集的重叠，并记录这是本项目生成的划分。 |
+| DFDC 的 LipForensics 子集 | Mac 安装脚本会下载作者公布的 `data/manifests/dfdc_all_vids.txt`，含 3215 个视频名。评测仍需 DFDC 视频和官方标签。如果数据放在外置盘，可以用 `--manifests` 指向现有的清单目录。 |
+| DeeperForensics-1.0 | 在 `data/manifests/DF1.0-test.csv` 列出 FF++ 官方测试划分的 140 段 c23 原片和对应的 140 段伪造视频。 |
+| 整图生成局限 | 在 `data/manifests/full-image-synthesis.csv` 列出来自 FFHQ 和 StyleGAN 的 20,000 张图像。记录选样和生成模型版本。论文未公布逐图清单，按相同规模和来源重做。 |
+
+CSV 使用 `path,label,method`，其中 `label=0` 表示真实样本，`label=1` 表示伪造样本，`method` 可省略。相对路径以清单所在目录为准。
+
+`paper-run.json` 保存逐项状态、划分来源、图和局限实验。 `table-results.csv` 保存论文值、实测值、百分点差和原始评测文件路径。 `measured` 表示已运行正式配置并产出指标， `smoke` 表示已在自建样例上验证流程， `blocked` 和 `failed` 行包含具体原因。退出码 2 表示有数据或权重缺项，退出码 1 表示有运行失败。
+
+BI、I2G 和部分对照依据论文描述实现，图 4–6 使用当前测试集选样。表 1、2 的第三方方法数字保留为文献参考。表 1 中标星的 FTCN 实验也需要单独运行其上游工程，上游推理脚本依赖 CUDA。 [FTCN 官方推理说明](https://github.com/yinglinzheng/FTCN#inference-using-pretrained-model-on-raw-video)
+
 ## 从 ImageNet 初始化训练 SBI
 
 以下命令以 FF++ raw 真实视频为输入。预处理保留有 Dlib 81 点和 RetinaFace 检测框的帧，训练从每个视频等距选最多 8 张有效帧。正式配置是 100 轮、380×380、每批 32 张图，SAM 包装 SGD，初始学习率 0.001。Mac 内存不足时可显式降低批量，训练配置文件会记录实际值。
@@ -121,3 +153,21 @@ embedding 清单使用 path,group，例如 Real、DF、F2F、FS、NT、SBI。用
 - [SBI 官方预训练权重](https://github.com/mapooon/SelfBlendedImages#2-pretrained-model) 与 [作者指定的 RetinaFace 权重实现](https://github.com/ternaus/retinaface)。
 - [SBI 训练使用的 81 点 Dlib 模型](https://github.com/codeniko/shape_predictor_81_face_landmarks) 和 [SBI 作者引用的 Face X-Ray 掩码实现](https://github.com/AlgoHunt/Face-Xray/tree/ab1ea187bb1867c2246339c26d0237eece0f1dd6)。
 - [I2G 原论文](https://openaccess.thecvf.com/content/ICCV2021/papers/Zhao_Learning_Self-Consistency_for_Deepfake_Detection_ICCV_2021_paper.pdf)。
+
+## 网页实验工作台
+
+完成 `scripts/setup-macos.sh` 后，在项目根目录启动本地服务。
+
+~~~bash
+bash scripts/run-web.sh
+~~~
+
+浏览器打开 `http://127.0.0.1:8000`。选取本地 MP4 或选择已下载的公开样例，再点击「开始检测」。页面显示 `FFc23` 模型的 32 帧采样进度、视频级分数、逐帧分数和三个最高分帧的 Grad-CAM++ 热图。热图叠在原视频坐标上。视频和检测产物写入 `runs/web/`。如需更换端口，可运行 `bash scripts/run-web.sh 8765`。模型默认按本机能力选择设备，也可用 `BLENDTRACE_DEVICE=cpu BLENDTRACE_RETINA_DEVICE=cpu` 指定 CPU。
+
+「实验结果」页面读取 `runs/ff-c23-baseline/metrics.json`。结果未齐备时显示已评分数量，完整结果到位后显示整体和各伪造方法的 AUC/AP。
+
+| 层 | 目录 | 职责 |
+| --- | --- | --- |
+| 前端 | `web/frontend/` | 视频选择和预览、任务进度、时间轴与实验结果 |
+| 后端 | `web/backend/` | 本地 HTTP API、上传校验、任务排队、结果文件读取 |
+| 检测核心 | `blendtrace/` | SBI 推理、视频评分和 Grad-CAM++，同时服务 CLI 和网页 |
