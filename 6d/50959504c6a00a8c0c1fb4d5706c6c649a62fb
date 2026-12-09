@@ -1,0 +1,55 @@
+.gitignore
+  s_eaac1318c637ab::t_ae260ed9525f15 1-11
+blendtrace/__init__.py
+  s_eaac1318c637ab::t_f81ffced670ae3 1
+blendtrace/data.py
+  s_eaac1318c637ab::t_0f335b989e75e4 1-144
+blendtrace/inference.py
+  s_eaac1318c637ab::t_f54f179645546c 1-196
+blendtrace/model.py
+  s_eaac1318c637ab::t_a25741bc94a3d2 1-56
+blendtrace/pairs.py
+  s_eaac1318c637ab::t_99c17b6b339432 1-214
+blendtrace/prepare.py
+  s_eaac1318c637ab::t_b87e73767ec452 1-81
+blendtrace/qualitative.py
+  s_eaac1318c637ab::t_067fc3948e9564 1-150
+blendtrace/smoke.py
+  s_eaac1318c637ab::t_490eec2e0ce931 1-70
+blendtrace/training.py
+  s_eaac1318c637ab::t_86a9642db4c807 1-125
+requirements-macos.txt
+  s_eaac1318c637ab::t_4a7be6871a0811 1-18
+scripts/setup-macos.sh
+  s_eaac1318c637ab::t_63f575bb9a3e23 1-85
+README.md
+  s_7ea10e4bca8530::t_c0c404ad2a1f5b 1-104
+blendtrace/__main__.py
+  s_7ea10e4bca8530::t_2baa37ea1107f0 1-239
+blendtrace/runtime.py
+  s_7ea10e4bca8530::t_a5f4747721537b 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6d50959504c6a00a8c0c1fb4d5706c6c649a62fb",
+  "prompts": {},
+  "sessions": {
+    "s_7ea10e4bca8530": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a258a0-1d1d-72d0-958f-a0221410ad5a",
+        "model": "unknown"
+      },
+      "human_author": "ztygod <2739022972@qq.com>"
+    },
+    "s_eaac1318c637ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25357-b4b5-7801-b8f0-71a410654f43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "ztygod <2739022972@qq.com>"
+    }
+  }
+}
