@@ -10,3 +10,5 @@ __pycache__/
 /runs/
 /prepared/
 /examples/public-video-check/*.mp4
+/web/frontend/node_modules/
+/web/frontend/dist/

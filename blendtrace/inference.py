@@ -69,10 +69,10 @@ def _retinaface_weights():
     return torch.load(contents, map_location="cpu", weights_only=True)
 
 
-def load_retinaface(device="cpu"):
+def load_retinaface(device="cpu", *, max_size=2048):
     from retinaface.pre_trained_models import models
 
-    detector = models["resnet50_2020-07-20"].model(max_size=2048, device="cpu")
+    detector = models["resnet50_2020-07-20"].model(max_size=max_size, device="cpu")
     detector.load_state_dict(_retinaface_weights())
     if device_for(device).type == "mps":
         detector.model = _RetinaMPS(detector.model)
@@ -118,11 +118,11 @@ def aggregate_faces(faces):
 
 
 class Scorer:
-    def __init__(self, checkpoint, device="auto", batch_size=8, retina_device="cpu"):
+    def __init__(self, checkpoint, device="auto", batch_size=8, retina_device="cpu", *, retina_size=2048):
         self.device = device_for(device)
         self.model, self.image_size = load_detector(checkpoint, self.device)
         self.retina_device = str(device_for(retina_device))
-        self.face_detector = load_retinaface(self.retina_device)
+        self.face_detector = load_retinaface(self.retina_device, max_size=retina_size)
         self.batch_size = batch_size
 
     @torch.inference_mode()

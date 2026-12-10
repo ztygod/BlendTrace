@@ -147,6 +147,23 @@ BI 与 I2G 是依据论文和作者引用的实现搭建的独立实验入口。
 
 embedding 清单使用 path,group，例如 Real、DF、F2F、FS、NT、SBI。用两个模型重复命令，就能按图 6 的思路比较特征分布。
 
+## 共性特征、可解释性和鲁棒性实验
+
+此实验使用 FF++ c23 的官方训练和验证划分。固定原版 `FFc23` 骨干，将四种伪造方法轮流留出。对照同一目标视频的原片与伪造片，从其余三种方法中选取激活变化方向一致的通道，再用训练样本的 JPEG 视图筛选较稳定的通道。实验输出包含未见方法的 AUC/AP、通道方向一致率、压缩前后的指标、逐帧遮挡分数以及有符号贡献图。
+
+~~~bash
+.venv/bin/python -m blendtrace.feature_study --device mps --retina-device mps
+.venv/bin/python -m blendtrace.shared_features
+.venv/bin/python -m blendtrace.explain_study --device mps
+.venv/bin/python -m blendtrace.paired_explanations --device mps
+.venv/bin/python -m blendtrace.video_stress --device mps --retina-device mps
+.venv/bin/python -m blendtrace.feature_study --confirm-from runs/shared-features/manifest.json \
+  --out runs/shared-features/confirmation --val-pairs 16 --device mps --retina-device mps
+.venv/bin/python -m blendtrace.confirm_study
+~~~
+
+全视频压缩实验需要带 `libx264` 的 FFmpeg。没有 Metal 时可将设备参数改为 `cpu`，并为特征提取、统计和解释命令使用同一个新 `--out` 目录。默认实验指定 24 对训练视频、20 对验证视频和每段 4 帧，产物写到 `runs/shared-features/`。该抽样用于开发验证，论文表 2 另用 FF++ raw，完整 c23 测试集用于定型后的统一评测。
+
 ## 代码与权重来源
 
 - [SBI 官方仓库](https://github.com/mapooon/SelfBlendedImages/tree/d6d9a351f32334ae9a3a250872c05836e0dd0f2c) 保存在 vendor/sbi，包含原许可和提交记录。
@@ -156,7 +173,7 @@ embedding 清单使用 path,group，例如 Real、DF、F2F、FS、NT、SBI。用
 
 ## 网页实验工作台
 
-完成 `scripts/setup-macos.sh` 后，在项目根目录启动本地服务。
+完成 `scripts/setup-macos.sh` 并安装 Node.js 和 npm 后，在项目根目录启动本地服务。前端使用 Vue 3 和 Vite，需要 Node.js 20.19+ 或 22.12+。启动脚本会在首次运行或锁文件更新时安装前端依赖，并构建页面。
 
 ~~~bash
 bash scripts/run-web.sh
@@ -165,6 +182,8 @@ bash scripts/run-web.sh
 浏览器打开 `http://127.0.0.1:8000`。选取本地 MP4 或选择已下载的公开样例，再点击「开始检测」。页面显示 `FFc23` 模型的 32 帧采样进度、视频级分数、逐帧分数和三个最高分帧的 Grad-CAM++ 热图。热图叠在原视频坐标上。视频和检测产物写入 `runs/web/`。如需更换端口，可运行 `bash scripts/run-web.sh 8765`。模型默认按本机能力选择设备，也可用 `BLENDTRACE_DEVICE=cpu BLENDTRACE_RETINA_DEVICE=cpu` 指定 CPU。
 
 「实验结果」页面读取 `runs/ff-c23-baseline/metrics.json`。结果未齐备时显示已评分数量，完整结果到位后显示整体和各伪造方法的 AUC/AP。
+
+开发前端时，让本地服务运行在默认的 `8000` 端口，再在另一个终端运行 `npm --prefix web/frontend run dev`。打开 `http://127.0.0.1:5173` 即可热更新页面，Vite 会将 `/api` 请求转发给本地服务。
 
 | 层 | 目录 | 职责 |
 | --- | --- | --- |

@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -19,7 +19,7 @@ from .benchmark import benchmark_status
 from .jobs import DetectionJobs
 
 
-FRONTEND = ROOT / "web/frontend"
+FRONTEND = ROOT / "web/frontend/dist"
 MAX_UPLOAD_BYTES = 250 * 1024 * 1024
 SAMPLES = {
     "real": ("公开真实样例", "Kim_10s_b.mp4"),
@@ -147,6 +147,12 @@ def create_app(
         asset = jobs.root / job["id"] / "evidence" / f"frame-{frame}.png"
         return FileResponse(asset, media_type="image/png") if asset.is_file() else error("这一帧没有热图。", 404)
 
+    async def frontend_unavailable(_):
+        return PlainTextResponse("前端尚未构建。请运行 bash scripts/run-web.sh。", status_code=503)
+
+    frontend = (Mount("/", app=StaticFiles(directory=FRONTEND, html=True))
+                if (FRONTEND / "index.html").is_file() else Route("/", frontend_unavailable))
+
     return Starlette(
         lifespan=lifespan,
         middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])],
@@ -159,7 +165,7 @@ def create_app(
             Route("/api/jobs/{job_id}", job_status),
             Route("/api/jobs/{job_id}/video", job_video),
             Route("/api/jobs/{job_id}/heatmap/{frame:int}", job_evidence),
-            Mount("/", app=StaticFiles(directory=FRONTEND, html=True)),
+            frontend,
         ],
     )
 
