@@ -34,13 +34,18 @@ def _frame(path, frame_number):
     return frame
 
 
-def cam_heatmap(scorer, crop):
+def cam_heatmap(scorer, crop, *, linear_weight=None):
     model = scorer.model
     activations = []
     hook = model.cam_layer().register_forward_hook(lambda module, inputs, output: activations.append(output))
     try:
         x = torch.from_numpy(crop[None]).to(scorer.device, dtype=torch.float32).div_(255).requires_grad_()
-        logit = model(x)[0, 1]
+        if linear_weight is None:
+            logit = model(x)[0, 1]
+        else:
+            pooled = model.net.extract_features(x).mean(dim=(2, 3))[0]
+            weight = torch.as_tensor(linear_weight, device=pooled.device, dtype=pooled.dtype)
+            logit = pooled @ weight
         features = activations[0]
         gradient, = torch.autograd.grad(logit, features)
         with torch.no_grad():
