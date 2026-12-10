@@ -1,0 +1,94 @@
+blendtrace/explain_study.py
+  s_9d9dbe23ac4b3b::t_c51b08273eab10 1-85,89-94,96-106,111-169,173-192,194-220
+  s_9d9dbe23ac4b3b::t_24f2a6f4ac699d 86-88,95,107-110,170-172,193
+web/frontend/index.html
+  s_9d9dbe23ac4b3b::t_20cacfd3e27ea5 3-12
+web/backend/app.py
+  s_9d9dbe23ac4b3b::t_93213c54109f53 12,22,150-155,168
+.gitignore
+  s_9d9dbe23ac4b3b::t_93213c54109f53 13-14
+blendtrace/qualitative.py
+  s_9d9dbe23ac4b3b::t_24f2a6f4ac699d 37,43-48
+blendtrace/feature_study.py
+  s_9d9dbe23ac4b3b::t_fddc515bb40bbb 136,153-154,197,203-204
+  s_9d9dbe23ac4b3b::t_e522e513351b8e 1-17,34-42,45,48,61-92,94,97,108-112,116-133,137-150,152,155-157,160-196,198-200,202,205-209
+  s_9d9dbe23ac4b3b::t_6f59f9968139c9 18-33,43-44,46-47,49-60,134-135,151,158-159,201
+  s_9d9dbe23ac4b3b::t_c13ddcef03a2c8 93,95-96,98-107,113-115
+web/frontend/vite.config.js
+  s_9d9dbe23ac4b3b::t_13b6b17f6fd1ed 1-7,11-12
+  s_9d9dbe23ac4b3b::t_680151e556372c 8-10
+web/frontend/App.vue
+  s_9d9dbe23ac4b3b::t_1972bce7805799 1-67
+web/frontend/format.js
+  s_9d9dbe23ac4b3b::t_1972bce7805799 1-13
+scripts/run-web.sh
+  s_9d9dbe23ac4b3b::t_93213c54109f53 10-21
+blendtrace/shared_features.py
+  s_9d9dbe23ac4b3b::t_624efc2fcf3365 116-117,131-153,243,280-281
+  s_9d9dbe23ac4b3b::t_ca2169cef98f7c 21-22,155-171,190,199-201
+  s_9d9dbe23ac4b3b::t_7cd7b6b05d2c99 231,239,244-247
+  s_9d9dbe23ac4b3b::t_22285d8a705f10 19,90-91
+  s_9d9dbe23ac4b3b::t_7ab8291d107436 1-18,20,23-89,92-115,118-130,154,172-189,191-198,202-230,232-238,240-242,248-279,282-308
+web/frontend/BenchmarkView.vue
+  s_9d9dbe23ac4b3b::t_732df29bd7686a 9
+  s_9d9dbe23ac4b3b::t_8e646d0bb5253d 1-8,10-80
+web/frontend/FrameTimeline.vue
+  s_9d9dbe23ac4b3b::t_8e646d0bb5253d 1-67
+web/frontend/package.json
+  s_9d9dbe23ac4b3b::t_13b6b17f6fd1ed 1-20
+web/frontend/DetectionView.vue
+  s_9d9dbe23ac4b3b::t_8e646d0bb5253d 1-5,7-10,12-15,17-28,30-34,37-46,48-56,58-63,67-69,72-75,79-84,88-90,93-94,98,102,104-136,139-149,151-152,154,156-158,162-163,168-170,172,174-180,182,184,187,189-197,201-206,208-211,213,215-277,279-327,329-331
+  s_9d9dbe23ac4b3b::t_bc2ad510c20842 212,278
+  s_9d9dbe23ac4b3b::t_732df29bd7686a 35-36
+blendtrace/video_stress.py
+  s_9d9dbe23ac4b3b::t_12c9ac3298374c 75-88
+  s_9d9dbe23ac4b3b::t_a42e7124cafe5c 15-69,99-104
+  s_9d9dbe23ac4b3b::t_8f2a87460ebfd3 12-14
+  s_9d9dbe23ac4b3b::t_af45cb126e5187 70-74
+  s_9d9dbe23ac4b3b::t_d9791c54610361 89-91,96-98
+  s_9d9dbe23ac4b3b::t_417f71f3d5a5a8 105-107
+  s_bcf0e8469b912f::t_bcc941ba69081e 1-11,92-95,108-137
+blendtrace/inference.py
+  s_9d9dbe23ac4b3b::t_fddc515bb40bbb 72,75,121,125
+web/frontend/main.js
+  s_9d9dbe23ac4b3b::t_1972bce7805799 1-5
+web/frontend/styles.css
+  s_9d9dbe23ac4b3b::t_679a085d7b2035 3-21,24-295,297-332
+  s_9d9dbe23ac4b3b::t_bc2ad510c20842 333-334
+blendtrace/confirm_study.py
+  s_9d9dbe23ac4b3b::t_dfcfc4a684c2f2 1-86
+README.md
+  s_9d9dbe23ac4b3b::t_e8c38d982e45f4 150-157,159,163-166
+  s_9d9dbe23ac4b3b::t_93213c54109f53 176,186
+  s_9d9dbe23ac4b3b::t_a42e7124cafe5c 158,160-162
+  s_9d9dbe23ac4b3b::t_d9b55a99c8f79f 187
+blendtrace/paired_explanations.py
+  s_9d9dbe23ac4b3b::t_c13ddcef03a2c8 12,60,68,89-93
+  s_9d9dbe23ac4b3b::t_8d8d1c8ec6846e 1-11,13-59,61-67,69-88,94-140
+web/frontend/package-lock.json
+  s_9d9dbe23ac4b3b::t_c2a81cde98c2ae 1-1089
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "efd98ef070126f7e76b29f0b26e6bc20e9b0b517",
+  "prompts": {},
+  "sessions": {
+    "s_9d9dbe23ac4b3b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a15-4ede-7250-a704-2ab484e0cecc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "ztygod <2739022972@qq.com>"
+    },
+    "s_bcf0e8469b912f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a1b-9072-7d31-80ff-2af947ba9088",
+        "model": "unknown"
+      },
+      "human_author": "ztygod <2739022972@qq.com>"
+    }
+  }
+}
